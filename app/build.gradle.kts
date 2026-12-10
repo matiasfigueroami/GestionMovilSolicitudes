@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.concurrent.TimeUnit
 
 plugins {
     alias(libs.plugins.android.application)
@@ -22,10 +23,10 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // URLs de los microservicios. 10.0.2.2 es el "localhost" del computador visto desde el emulador.
+        // URLs de los microservicios. Se usa 127.0.0.1 + "adb reverse tcp:8081 tcp:8081" y "adb reverse tcp:8082 tcp:8082" porque Android 17 (API 37) bloquea 10.0.2.2 para las apps.
         // En un teléfono físico, reemplazar por la IP del computador en la red Wi-Fi (por ejemplo 192.168.1.20).
-        buildConfigField("String", "USUARIOS_URL", "\"http://10.0.2.2:8081/\"")
-        buildConfigField("String", "SOLICITUDES_URL", "\"http://10.0.2.2:8082/\"")
+        buildConfigField("String", "USUARIOS_URL", "\"http://127.0.0.1:8081/\"")
+        buildConfigField("String", "SOLICITUDES_URL", "\"http://127.0.0.1:8082/\"")
         // API externa pública (indicadores económicos de Chile)
         buildConfigField("String", "INDICADORES_URL", "\"https://mindicador.cl/\"")
     }
@@ -96,3 +97,32 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// Android 17 (API 37) no deja que las apps se conecten a 10.0.2.2 (red local).
+// Por eso, antes de cada build se ejecuta "adb reverse" para los puertos de los microservicios:
+// así la app usa 127.0.0.1:8081 / 127.0.0.1:8082 dentro del emulador y llega al computador.
+// Si no hay emulador abierto, solo muestra un aviso y el build sigue normal.
+val adbReverse = tasks.register("adbReverse") {
+    group = "microservicios"
+    description = "Redirige los puertos 8081 y 8082 del emulador al computador (adb reverse)."
+    val adb = androidComponents.sdkComponents.adb
+    doLast {
+        val adbPath = adb.get().asFile.absolutePath
+        listOf("8081", "8082").forEach { puerto ->
+            try {
+                val proceso = ProcessBuilder(adbPath, "reverse", "tcp:$puerto", "tcp:$puerto")
+                    .redirectErrorStream(true)
+                    .start()
+                val salida = proceso.inputStream.bufferedReader().readText().trim()
+                if (!proceso.waitFor(10, TimeUnit.SECONDS) || proceso.exitValue() != 0) {
+                    logger.warn("adb reverse tcp:$puerto no se pudo aplicar (¿emulador abierto?): $salida")
+                } else {
+                    logger.lifecycle("adb reverse tcp:$puerto listo")
+                }
+            } catch (e: Exception) {
+                logger.warn("adb reverse tcp:$puerto falló: ${e.message}")
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(adbReverse) }
