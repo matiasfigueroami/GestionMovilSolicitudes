@@ -96,7 +96,7 @@ Pantalla (Compose) -> ViewModel (UiState + StateFlow) -> Repository
 
 - Las **escrituras** van al servidor; con su respuesta se actualiza Room.
 - Las **pantallas observan Room** (`Flow`), así que se refrescan solas cuando llegan los datos.
-- La app llega al backend con `10.0.2.2` (el computador visto desde el emulador). Las URLs están en `app/build.gradle.kts`.
+- La app llega al backend con `127.0.0.1` a través de un túnel `adb reverse`. Las URLs están en `app/build.gradle.kts`.
 
 Backend (`backend/`), cada microservicio con su propia base de datos:
 
@@ -144,7 +144,7 @@ app/src/main/java/com/example/gestionmovilsolicitudes/
 | Persistencia local (caché) | Room 2.8.5 (con KSP) |
 | Red | Retrofit 3.0.0, convertidor Gson y OkHttp 4.12.0 (logging) |
 | Backend | Java 17, Spring Boot 3.5.7, Spring Data JPA, Bean Validation, Swagger (springdoc) |
-| Base de datos del backend | MySQL (por defecto) o H2 en archivo (perfil `h2`, sin instalar nada) |
+| Base de datos del backend | MySQL (por defecto) o H2 en archivo (perfil `h2`) |
 | Imágenes | Coil 3.1.0 |
 | Build | Android Gradle Plugin 9.4.1 y Gradle 9.6.0 |
 | Plataforma | Android, `minSdk` 24 y `targetSdk` 37 |
@@ -169,12 +169,12 @@ git clone https://github.com/matiasfigueroami/GestionMovilSolicitudes.git
 
 ### 2. Levantar el backend (`backend/`)
 
-Requiere **Java 17 o superior**. Por defecto los servicios usan el perfil `h2`: una base H2 guardada en un archivo local (carpeta `data/`), así que **no hace falta instalar MySQL ni configurar nada**.
+Requiere **Java 17 o superior** y **MySQL encendido en el puerto 3306** (por ejemplo desde XAMPP). Las bases `gestion_usuarios` y `gestion_solicitudes` se crean solas; el usuario por defecto es `root` sin clave, configurable con `DB_USER` y `DB_PASSWORD`.
 
 **Opción A: IntelliJ IDEA (recomendada)**
 1. Abrir la carpeta `backend/` (el `pom.xml` se reconoce como proyecto Maven).
 2. Ejecutar **primero** `UsuariosServiceApplication` (puerto 8081) y **después** `SolicitudesServiceApplication` (puerto 8082).
-3. La consola debe decir `The following 1 profile is active: "h2"` y terminar con `Started ...Application`.
+3. La consola debe decir `The following 1 profile is active: "mysql"` y terminar con `Started ...Application`.
 
 **Opción B: terminal** (requiere Maven), dentro de `backend/`:
 ```bash
@@ -182,7 +182,7 @@ mvn -pl usuarios-service spring-boot:run
 mvn -pl solicitudes-service spring-boot:run   # en otra terminal
 ```
 
-**Con MySQL** en lugar de H2: encender MySQL en el puerto 3306 y ejecutar con el perfil `mysql` (por ejemplo `--spring.profiles.active=mysql`). Las bases `gestion_usuarios` y `gestion_solicitudes` se crean solas; usuario `root` sin clave, configurable con `DB_USER` y `DB_PASSWORD`.
+**Sin MySQL:** ejecutar cada servicio con el perfil `h2` (`--spring.profiles.active=h2`). Los datos quedan en un archivo local, en la carpeta `data/`.
 
 Comprobar que responde:
 ```bash
@@ -190,7 +190,7 @@ curl -X POST http://localhost:8081/api/auth/login -H "Content-Type: application/
 ```
 Documentación Swagger: http://localhost:8081/swagger-ui.html y http://localhost:8082/swagger-ui.html. Consola H2 (solo perfil `h2`): `http://localhost:8082/h2-console` con JDBC URL `jdbc:h2:file:./data/gestion_solicitudes`, usuario `sa` y sin contraseña.
 
-> En el primer arranque se cargan los datos de demostración. `usuarios-service` debe arrancar primero y sobre una base vacía: si se borra una base, hay que borrar también la otra (carpetas `data/`).
+> En el primer arranque se cargan los datos de demostración. `usuarios-service` debe arrancar primero y sobre una base vacía: si se borra una base, hay que borrar también la otra.
 
 ### 3. Ejecutar la app
 
@@ -199,7 +199,17 @@ Documentación Swagger: http://localhost:8081/swagger-ui.html y http://localhost
 3. Crear o elegir un emulador (por ejemplo, Pixel 7 con una imagen reciente de Android).
 4. Presionar **Run ▶**.
 
-La app llega al backend por `http://10.0.2.2:8081/` y `http://10.0.2.2:8082/`. Con un **teléfono físico** en la misma red Wi-Fi, cambiar esas dos URLs en `app/build.gradle.kts` por la IP del computador (por ejemplo `http://192.168.1.20:8081/`) y permitir los puertos en el firewall de Windows.
+La app llega al backend por `http://127.0.0.1:8081/` y `http://127.0.0.1:8082/`. Antes de cada compilación, la tarea `adbReverse` de `app/build.gradle.kts` redirige esos dos puertos del emulador al computador. Se usa porque Android 17 bloquea la dirección `10.0.2.2`.
+
+- Abrir el emulador **antes** de presionar Run y dejar un solo dispositivo conectado.
+- Si se reinicia el emulador, volver a presionar Run o ejecutar:
+
+```bash
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:8082 tcp:8082
+```
+
+Con un **teléfono físico** en la misma red Wi-Fi, cambiar esas dos URLs en `app/build.gradle.kts` por la IP del computador (por ejemplo `http://192.168.1.20:8081/`) y permitir los puertos en el firewall de Windows.
 
 Para ver las peticiones de Retrofit: **Logcat** con el filtro `okhttp`.
 
@@ -289,6 +299,16 @@ Generar el APK firmado desde la terminal:
 ./gradlew assembleRelease
 ```
 Queda en `app/build/outputs/apk/release/app-release.apk`. También se puede generar con **Build → Generate Signed App Bundle / APK**.
+
+Para probar el APK en un emulador, instalarlo y abrir el túnel (el APK instalado a mano no ejecuta la tarea de Gradle):
+
+```bash
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:8082 tcp:8082
+```
+
+Si ya está instalada la versión de Run (debug), desinstalarla primero porque usa otra firma.
 
 Comprobar la firma:
 ```bash

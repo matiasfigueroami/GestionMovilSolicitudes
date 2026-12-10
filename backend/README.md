@@ -53,7 +53,7 @@ En el primer arranque se cargan los datos de demostración (solo si las tablas e
 - Pruebas unitarias de reglas de negocio: `mvn test`
 
 ### 4. Conectar la app
-La app apunta a `http://10.0.2.2:8081/` y `http://10.0.2.2:8082/` (el computador visto desde el **emulador**). Para un **teléfono físico** conectado a la misma red Wi-Fi, cambiar esas URLs en `app/build.gradle.kts` por la IP del computador (por ejemplo `http://192.168.1.20:8081/`) y permitir los puertos en el firewall de Windows.
+La app apunta a `http://127.0.0.1:8081/` y `http://127.0.0.1:8082/`; en el **emulador** llegan al computador gracias a `adb reverse`, que el build de la app ejecuta solo. Para un **teléfono físico** conectado a la misma red Wi-Fi, cambiar esas URLs en `app/build.gradle.kts` por la IP del computador (por ejemplo `http://192.168.1.20:8081/`) y permitir los puertos en el firewall de Windows.
 
 ## Cuentas de demostración (contraseña `1234`)
 
