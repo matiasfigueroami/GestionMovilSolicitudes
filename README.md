@@ -101,7 +101,7 @@ Pantalla (Compose) -> ViewModel (UiState + StateFlow) -> Repository
 
 - Las **escrituras** van al servidor; con su respuesta se actualiza Room.
 - Las **pantallas observan Room** (`Flow`), así que se refrescan solas cuando llegan los datos.
-- La app llega al backend con `127.0.0.1` a través de un túnel `adb reverse`. Las URLs están en `app/build.gradle.kts`.
+- La app llega al backend con `10.0.2.2` (el computador visto desde el emulador). Las URLs están en `app/build.gradle.kts`.
 
 Backend (`backend/`), cada microservicio con su propia base de datos:
 
@@ -152,7 +152,7 @@ app/src/main/java/com/example/gestionmovilsolicitudes/
 | Base de datos del backend | MySQL (por defecto) o H2 en archivo (perfil `h2`) |
 | Imágenes | Coil 3.1.0 |
 | Build | Android Gradle Plugin 9.4.1 y Gradle 9.6.0 |
-| Plataforma | Android, `minSdk` 24 y `targetSdk` 37 |
+| Plataforma | Android, `minSdk` 24 y `targetSdk` 36 |
 
 **Recursos nativos del dispositivo:**
 
@@ -204,15 +204,9 @@ Documentación Swagger: http://localhost:8081/swagger-ui.html y http://localhost
 3. Crear o elegir un emulador (por ejemplo, Pixel 7 con una imagen reciente de Android).
 4. Presionar **Run ▶**.
 
-La app llega al backend por `http://127.0.0.1:8081/` y `http://127.0.0.1:8082/`. Antes de cada compilación, la tarea `adbReverse` de `app/build.gradle.kts` redirige esos dos puertos del emulador al computador. Se usa porque Android 17 bloquea la dirección `10.0.2.2`.
+La app llega al backend por `http://10.0.2.2:8081/` y `http://10.0.2.2:8082/` (el computador visto desde el emulador). No hace falta ningún comando extra: se usa `targetSdk` 36 porque Android 17 (API 37) bloquea `10.0.2.2` a las apps con `targetSdk` 37.
 
 - Abrir el emulador **antes** de presionar Run y dejar un solo dispositivo conectado.
-- Si se reinicia el emulador, volver a presionar Run o ejecutar:
-
-```bash
-adb reverse tcp:8081 tcp:8081
-adb reverse tcp:8082 tcp:8082
-```
 
 Con un **teléfono físico** en la misma red Wi-Fi, cambiar esas dos URLs en `app/build.gradle.kts` por la IP del computador (por ejemplo `http://192.168.1.20:8081/`) y permitir los puertos en el firewall de Windows.
 
@@ -310,12 +304,10 @@ Generar el APK firmado desde la terminal:
 ```
 Queda en `app/build/outputs/apk/release/app-release.apk`. También se puede generar con **Build → Generate Signed App Bundle / APK**.
 
-Para probar el APK en un emulador, instalarlo y abrir el túnel (el APK instalado a mano no ejecuta la tarea de Gradle):
+Para probar el APK en un emulador, instalarlo (el backend debe estar corriendo en el computador):
 
 ```bash
 adb install -r app/build/outputs/apk/release/app-release.apk
-adb reverse tcp:8081 tcp:8081
-adb reverse tcp:8082 tcp:8082
 ```
 
 Si ya está instalada la versión de Run (debug), desinstalarla primero porque usa otra firma.
