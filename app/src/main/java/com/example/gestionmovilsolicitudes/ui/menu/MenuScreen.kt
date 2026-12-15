@@ -37,6 +37,7 @@ fun MenuScreen(
     onSolicitudes: () -> Unit,
     onPanelAdmin: () -> Unit,
     onPanelTecnico: () -> Unit,
+    onPerfil: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {    val usuario by SessionManager.usuario.collectAsState()
     val perfil = usuario?.perfil?.name?.lowercase()?.replaceFirstChar { it.uppercase() }.orEmpty()
@@ -82,6 +83,12 @@ fun MenuScreen(
                 Text("Panel del administrador")
             }
         }
+        if (usuario?.perfil == Perfil.SUPERVISOR) {
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onPanelAdmin, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text("Panel de supervisión")
+            }
+        }
         if (usuario?.perfil == Perfil.TECNICO) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = onPanelTecnico, modifier = Modifier.fillMaxWidth().height(52.dp)) {
@@ -96,6 +103,10 @@ fun MenuScreen(
 
         Button(onClick = onSolicitudes, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             Text("Solicitudes")
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(onClick = onPerfil, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text("Mi perfil")
         }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onCerrarSesion, modifier = Modifier.fillMaxWidth().height(52.dp)) {

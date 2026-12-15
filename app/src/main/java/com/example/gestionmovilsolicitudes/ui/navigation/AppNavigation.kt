@@ -16,6 +16,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.gestionmovilsolicitudes.session.SessionManager
 import com.example.gestionmovilsolicitudes.ui.admin.AdminPanelScreen
+import com.example.gestionmovilsolicitudes.ui.cuenta.PerfilScreen
+import com.example.gestionmovilsolicitudes.ui.cuenta.RecuperarScreen
+import com.example.gestionmovilsolicitudes.ui.cuenta.RegistroScreen
 import com.example.gestionmovilsolicitudes.ui.login.LoginScreen
 import com.example.gestionmovilsolicitudes.ui.menu.MenuScreen
 import com.example.gestionmovilsolicitudes.ui.solicitud.DetalleSolicitudScreen
@@ -29,6 +32,9 @@ object Rutas {
     const val LISTA = "lista"
     const val ADMIN = "admin"
     const val TECNICO = "tecnico"
+    const val REGISTRO = "registro"
+    const val RECUPERAR = "recuperar"
+    const val PERFIL = "perfil"
     const val FORM = "form?id={id}"
 
     fun form(id: Long? = null) = if (id == null) "form" else "form?id=$id"
@@ -47,7 +53,7 @@ fun AppNavigation() {
         val ruta = nav.currentBackStackEntry?.destination?.route
         if (usuario == null && ruta != Rutas.LOGIN) {
             nav.navigate(Rutas.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
-        } else if (usuario != null && ruta == Rutas.LOGIN) {
+        } else if (usuario != null && ruta in setOf(Rutas.LOGIN, Rutas.REGISTRO, Rutas.RECUPERAR)) {
             nav.navigate(Rutas.MENU) { popUpTo(nav.graph.id) { inclusive = true } }
         }
     }
@@ -61,13 +67,23 @@ fun AppNavigation() {
         popEnterTransition = { slideInHorizontally(tween(350)) { -it / 4 } + fadeIn(tween(350)) },
         popExitTransition = { slideOutHorizontally(tween(350)) { it / 4 } + fadeOut(tween(250)) }
     ) {
-        composable(Rutas.LOGIN) { LoginScreen() }
+        composable(Rutas.LOGIN) {
+            LoginScreen(
+                onRegistro = { nav.navigate(Rutas.REGISTRO) },
+                onRecuperar = { nav.navigate(Rutas.RECUPERAR) }
+            )
+        }
+
+        composable(Rutas.REGISTRO) { RegistroScreen(onVolver = { nav.popBackStack() }) }
+        composable(Rutas.RECUPERAR) { RecuperarScreen(onVolver = { nav.popBackStack() }) }
+        composable(Rutas.PERFIL) { PerfilScreen(onVolver = { nav.popBackStack() }) }
 
         composable(Rutas.MENU) {
             MenuScreen(
                 onSolicitudes = { nav.navigate(Rutas.LISTA) },
                 onPanelAdmin = { nav.navigate(Rutas.ADMIN) },
                 onPanelTecnico = { nav.navigate(Rutas.TECNICO) },
+                onPerfil = { nav.navigate(Rutas.PERFIL) },
                 onCerrarSesion = { SessionManager.cerrar() }
             )
         }

@@ -49,7 +49,7 @@ class AdminPanelViewModel(app: Application) : AndroidViewModel(app) {
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<AdminPanelUiState> = SessionManager.usuario
         .flatMapLatest { usuario ->
-            if (usuario == null || usuario.perfil != Perfil.ADMINISTRADOR) {
+            if (usuario == null || (usuario.perfil != Perfil.ADMINISTRADOR && usuario.perfil != Perfil.SUPERVISOR)) {
                 flowOf(AdminPanelUiState(cargando = false, autorizado = false))
             } else {
                 // Cantidades: salen de consultas COUNT sobre Room

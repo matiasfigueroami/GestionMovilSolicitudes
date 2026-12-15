@@ -31,6 +31,7 @@ object ReglasEstado {
             Perfil.ADMINISTRADOR -> admin
             Perfil.TECNICO -> tecnico
             Perfil.CLIENTE -> cliente
+            Perfil.SUPERVISOR -> emptyMap() // solo lectura: no cambia estados
         }
         return tabla[desde].orEmpty()
     }

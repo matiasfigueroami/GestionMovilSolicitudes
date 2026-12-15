@@ -23,6 +23,13 @@ class ReglasNegocioTest {
     }
 
     @Test
+    void elSupervisorNoPuedeCambiarNingunEstado() {
+        for (EstadoSolicitud desde : EstadoSolicitud.values()) {
+            assertTrue(ReglasEstado.permitidos(Perfil.SUPERVISOR, desde).isEmpty());
+        }
+    }
+
+    @Test
     void elTecnicoSoloIniciaLasAsignadas() {
         assertTrue(ReglasEstado.puede(Perfil.TECNICO, EstadoSolicitud.ASIGNADA, EstadoSolicitud.EN_PROCESO));
         assertFalse(ReglasEstado.puede(Perfil.TECNICO, EstadoSolicitud.RECIBIDA, EstadoSolicitud.EN_PROCESO));

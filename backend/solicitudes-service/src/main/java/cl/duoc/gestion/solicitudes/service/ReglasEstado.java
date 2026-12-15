@@ -39,6 +39,7 @@ public final class ReglasEstado {
             case ADMINISTRADOR -> ADMIN;
             case TECNICO -> TECNICO;
             case CLIENTE -> CLIENTE;
+            case SUPERVISOR -> Map.of(); // solo lectura: no cambia estados
         };
         return tabla.getOrDefault(desde, Set.of());
     }

@@ -35,4 +35,5 @@ fun Perfil.etiqueta(): String = when (this) {
     Perfil.CLIENTE -> "Cliente"
     Perfil.ADMINISTRADOR -> "Administrador"
     Perfil.TECNICO -> "Técnico"
+    Perfil.SUPERVISOR -> "Supervisor"
 }

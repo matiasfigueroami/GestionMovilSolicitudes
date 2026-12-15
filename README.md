@@ -29,6 +29,7 @@ La app consume los microservicios con **Retrofit** y una **API externa pública*
 
 ### Todos los perfiles
 - Inicio de sesión con cuentas ficticias, identificación del perfil, control de acceso y cierre de sesión.
+- **Registro** de cuentas nuevas (siempre con perfil Cliente), **recuperar contraseña** con un código de 6 dígitos que vale 10 minutos (como no se envían correos, la app lo muestra en pantalla) y **editar perfil** (nombre, correo y contraseña, pidiendo la contraseña actual).
 - Lista de solicitudes con código, título, categoría y estado (cada estado con su color).
 - Detalle de la solicitud: estado vigente, prioridad, última actualización, datos, descripción, foto de evidencia e **historial cronológico** (fecha, hora, acción, cambio de estado, comentario y usuario).
 - Comentarios en la solicitud mientras no esté cerrada o cancelada.
@@ -48,6 +49,10 @@ La app consume los microservicios con **Retrofit** y una **API externa pública*
 - Define la **prioridad**, **asigna o reasigna** el responsable, cambia el estado según las reglas y cancela con motivo.
 - **Elimina solicitudes** desde el detalle, con confirmación previa; su historial y evidencias se eliminan con ella. Solo el administrador puede hacerlo.
 - **Panel del administrador:** total de solicitudes, atrasadas (más de 7 días sin resolver), cantidad por estado, por prioridad y por responsable, y filtros por texto, estado, prioridad, cliente, responsable y solo atrasadas.
+
+### Supervisor
+- Cuarto rol, **solo de consulta**: ve todas las solicitudes y el panel de indicadores (mismo que el administrador, sin acciones).
+- No puede crear, editar, comentar, cambiar estado, asignar ni eliminar; el servidor responde 403 si lo intenta.
 
 ### Técnico
 - Ve únicamente las solicitudes que tiene asignadas.
@@ -224,6 +229,7 @@ Datos ficticios que carga el backend al iniciar. Contraseña de todas las cuenta
 | Administrador | `admin@demo.cl` |
 | Técnico | `tecnico1@demo.cl` y `tecnico2@demo.cl` |
 | Cliente | `cliente1@demo.cl` y `cliente2@demo.cl` |
+| Supervisor | `supervisor1@demo.cl` |
 
 ### Flujo sugerido para la demostración
 1. **Preparación de las notificaciones:** entrar una vez con cada perfil y, en el menú, tocar **Activar notificaciones** y aceptar el permiso. La primera sesión de cada usuario solo registra su hora; los avisos llegan por lo que otros hagan después.
@@ -252,6 +258,10 @@ Al cambiar de perfil, cada usuario ve en la barra de notificaciones las novedade
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/api/auth/login` | Inicio de sesión `{correo, password}` → usuario (401 si no coincide) |
+| POST | `/api/auth/registro` | Crear cuenta de cliente `{nombre, correo, password, empresa?}` (409 si el correo ya existe) |
+| POST | `/api/auth/recuperar` | Pedir código `{correo}` → `{codigo, minutosDeValidez}` (404 si no existe) |
+| POST | `/api/auth/restablecer` | Cambiar contraseña `{correo, codigo, nuevaPassword}` (409 si el código no sirve) |
+| PUT | `/api/auth/perfil/{id}` | Editar perfil `{nombre, correo, passwordActual, passwordNueva?}` (401 si la actual no coincide) |
 | GET | `/api/usuarios?perfil=TECNICO` | Lista de usuarios (filtro opcional por perfil) |
 | GET | `/api/usuarios/{id}` | Un usuario |
 | POST | `/api/usuarios` | Crear usuario |

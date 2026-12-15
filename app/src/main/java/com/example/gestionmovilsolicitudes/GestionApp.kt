@@ -12,6 +12,7 @@ import com.example.gestionmovilsolicitudes.notificaciones.UltimaConexion
 import com.example.gestionmovilsolicitudes.session.SessionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
@@ -37,6 +38,7 @@ class GestionApp : Application() {
         // Al iniciar sesión, cada perfil recibe las novedades de sus solicitudes
         scope.launch {
             SessionManager.usuario
+                .distinctUntilChangedBy { it?.id } // editar el perfil no cuenta como un inicio de sesión nuevo
                 .filterNotNull()
                 .collect { usuario ->
                     val desde = ultimaConexion.obtener(usuario.id)

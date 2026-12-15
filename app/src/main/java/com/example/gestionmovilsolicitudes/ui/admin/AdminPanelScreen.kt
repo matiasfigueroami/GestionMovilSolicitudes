@@ -30,6 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import com.example.gestionmovilsolicitudes.model.Perfil
+import com.example.gestionmovilsolicitudes.session.SessionManager
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,11 +63,12 @@ fun AdminPanelScreen(
     vm: AdminPanelViewModel = viewModel()
 ) {
     val state by vm.uiState.collectAsState()
+    val perfil = SessionManager.usuario.collectAsState().value?.perfil
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Panel del administrador") },
+                title = { Text(if (perfil == Perfil.SUPERVISOR) "Panel de supervisión" else "Panel del administrador") },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
@@ -82,7 +85,7 @@ fun AdminPanelScreen(
             !state.autorizado -> Box(
                 Modifier.fillMaxSize().padding(padding).padding(24.dp),
                 contentAlignment = Alignment.Center
-            ) { Text("Esta sección es solo para administradores") }
+            ) { Text("Esta sección es solo para administradores y supervisores") }
 
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),

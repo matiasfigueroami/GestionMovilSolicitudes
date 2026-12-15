@@ -33,7 +33,7 @@ data class DetalleUiState(
 
     // Qué acciones se ofrecen según el perfil y el estado de la solicitud
     val puedeEditar: Boolean
-        get() = perfil != null && perfil != Perfil.TECNICO &&
+        get() = perfil != null && perfil != Perfil.TECNICO && perfil != Perfil.SUPERVISOR &&
                 estado != null && estado != EstadoSolicitud.CERRADA && estado != EstadoSolicitud.CANCELADA
 
     val puedeConfirmar: Boolean
@@ -47,7 +47,8 @@ data class DetalleUiState(
         get() = perfil == Perfil.CLIENTE && estado == EstadoSolicitud.PENDIENTE_INFORMACION
 
     val puedeComentar: Boolean
-        get() = estado != null && estado != EstadoSolicitud.CERRADA && estado != EstadoSolicitud.CANCELADA
+        get() = perfil != Perfil.SUPERVISOR && estado != null &&
+                estado != EstadoSolicitud.CERRADA && estado != EstadoSolicitud.CANCELADA
 
     // ---- Acciones del técnico: salen de ReglasEstado según el estado actual ----
     private val destinosTecnico: Set<EstadoSolicitud>

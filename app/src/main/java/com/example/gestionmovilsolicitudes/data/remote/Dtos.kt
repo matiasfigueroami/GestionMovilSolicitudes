@@ -14,6 +14,24 @@ import com.example.gestionmovilsolicitudes.model.Prioridad
 
 data class LoginRequest(val correo: String, val password: String)
 
+/** Registro de una cuenta nueva (siempre perfil CLIENTE). */
+data class RegistroRequest(val nombre: String, val correo: String, val password: String, val empresa: String?)
+
+data class RecuperarRequest(val correo: String)
+
+/** Código de recuperación. Se muestra en pantalla porque el proyecto no envía correos reales. */
+data class CodigoRecuperacionDto(val mensaje: String, val codigo: String, val minutosDeValidez: Int)
+
+data class RestablecerRequest(val correo: String, val codigo: String, val nuevaPassword: String)
+
+/** Cambios al propio perfil. Siempre lleva la contraseña actual; passwordNueva null = no cambiarla. */
+data class PerfilRequest(
+    val nombre: String,
+    val correo: String,
+    val passwordActual: String,
+    val passwordNueva: String?
+)
+
 data class UsuarioDto(
     val id: Long,
     val nombre: String,

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * Datos 100% ficticios para la demo (solo si la base está vacía). Contraseña de todas las cuentas: 1234.
  * Ids resultantes: admin=1, tecnico1=2, tecnico2=3, cliente1=4, cliente2=5; clientes 1 y 2.
+ * La cuenta supervisor1@demo.cl se crea aparte (también en bases que ya tenían datos).
  * El microservicio de solicitudes usa estos mismos ids en sus datos de ejemplo.
  */
 @Component
@@ -33,8 +34,18 @@ public class DatosIniciales implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (usuarios.count() > 0) return;
+        if (usuarios.count() == 0) cargarDemostracion();
+        asegurarSupervisor();
+    }
 
+    /** El supervisor se agrega por separado para que también exista en bases creadas antes de este perfil. */
+    private void asegurarSupervisor() {
+        if (usuarios.existsByCorreoIgnoreCase("supervisor1@demo.cl")) return;
+        usuarios.save(usuario("Supervisor Uno", "supervisor1@demo.cl", Perfil.SUPERVISOR, null, null));
+        log.info("Cuenta de supervisor creada: supervisor1@demo.cl (contraseña 1234)");
+    }
+
+    private void cargarDemostracion() {
         Cliente cli1 = clientes.save(new Cliente("Cliente Uno", "Empresa Demo Uno",
                 "cliente1@demo.cl", "+56 9 0000 0001", "Sitio web, Hosting"));
         Cliente cli2 = clientes.save(new Cliente("Cliente Dos", "Empresa Demo Dos",

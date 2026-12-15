@@ -41,7 +41,7 @@ import com.example.gestionmovilsolicitudes.ui.componentes.CampoFormulario
 import com.example.gestionmovilsolicitudes.ui.componentes.ErrorAnimado
 
 @Composable
-fun LoginScreen(vm: LoginViewModel = viewModel()) {
+fun LoginScreen(onRegistro: () -> Unit, onRecuperar: () -> Unit, vm: LoginViewModel = viewModel()) {
     val state by vm.uiState.collectAsState()
 
     Column(
@@ -103,9 +103,12 @@ fun LoginScreen(vm: LoginViewModel = viewModel()) {
             Text(if (state.cargando) "Ingresando..." else "Ingresar")
         }
 
-        Spacer(Modifier.height(24.dp))
+        TextButton(onClick = onRecuperar) { Text("¿Olvidaste tu contraseña?") }
+        TextButton(onClick = onRegistro) { Text("¿No tienes cuenta? Crear cuenta") }
+
+        Spacer(Modifier.height(16.dp))
         Text(
-            "Demo: admin@demo.cl · tecnico1@demo.cl · cliente1@demo.cl\nContraseña: 1234",
+            "Demo: admin@demo.cl · tecnico1@demo.cl · cliente1@demo.cl · supervisor1@demo.cl\nContraseña: 1234",
             style = MaterialTheme.typography.bodySmall
         )
     }

@@ -11,7 +11,12 @@ import com.example.gestionmovilsolicitudes.data.entity.UsuarioEntity
 import com.example.gestionmovilsolicitudes.data.remote.ApiException
 import com.example.gestionmovilsolicitudes.data.remote.AsignacionRequest
 import com.example.gestionmovilsolicitudes.data.remote.CambioEstadoRequest
+import com.example.gestionmovilsolicitudes.data.remote.CodigoRecuperacionDto
 import com.example.gestionmovilsolicitudes.data.remote.LoginRequest
+import com.example.gestionmovilsolicitudes.data.remote.PerfilRequest
+import com.example.gestionmovilsolicitudes.data.remote.RecuperarRequest
+import com.example.gestionmovilsolicitudes.data.remote.RegistroRequest
+import com.example.gestionmovilsolicitudes.data.remote.RestablecerRequest
 import com.example.gestionmovilsolicitudes.data.remote.PrioridadRequest
 import com.example.gestionmovilsolicitudes.data.remote.SolicitudDto
 import com.example.gestionmovilsolicitudes.data.remote.SolicitudRequest
@@ -79,6 +84,42 @@ class SolicitudRepository(
         val usuario = llamarApi { usuariosApi.login(LoginRequest(correo.trim(), password)) }.aEntidad()
         sincronizar(usuario)
         return usuario
+    }
+
+    /** Crea una cuenta de cliente en el microservicio y entra con ella. */
+    suspend fun registrar(nombre: String, correo: String, password: String, empresa: String): UsuarioEntity {
+        llamarApi {
+            usuariosApi.registro(RegistroRequest(nombre.trim(), correo.trim(), password, empresa.trim().ifBlank { null }))
+        }
+        return login(correo, password)
+    }
+
+    /** Recuperación, paso 1: pide el código para el correo. */
+    suspend fun pedirCodigoRecuperacion(correo: String): CodigoRecuperacionDto =
+        llamarApi { usuariosApi.recuperar(RecuperarRequest(correo.trim())) }
+
+    /** Recuperación, paso 2: con el código correcto el servidor guarda la nueva contraseña. */
+    suspend fun restablecerPassword(correo: String, codigo: String, nuevaPassword: String) {
+        llamarApi { usuariosApi.restablecer(RestablecerRequest(correo.trim(), codigo.trim(), nuevaPassword)) }
+    }
+
+    /** Editar perfil: devuelve el usuario actualizado y lo guarda también en Room. */
+    suspend fun actualizarPerfil(
+        usuario: UsuarioEntity,
+        nombre: String,
+        correo: String,
+        passwordActual: String,
+        passwordNueva: String
+    ): UsuarioEntity {
+        val dto = llamarApi {
+            usuariosApi.perfil(
+                usuario.id,
+                PerfilRequest(nombre.trim(), correo.trim(), passwordActual, passwordNueva.ifBlank { null })
+            )
+        }
+        val nuevo = dto.aEntidad()
+        usuarioDao.guardarTodos(listOf(nuevo))
+        return nuevo
     }
 
     /**
@@ -307,11 +348,11 @@ class SolicitudRepository(
     fun observarVisibles(usuario: UsuarioEntity): Flow<List<SolicitudEntity>> =
         when (usuario.perfil) {
             Perfil.CLIENTE -> solicitudDao.observarPorCliente(usuario.clienteId ?: -1)
-            Perfil.ADMINISTRADOR -> solicitudDao.filtrar()
+            Perfil.ADMINISTRADOR, Perfil.SUPERVISOR -> solicitudDao.filtrar()
             Perfil.TECNICO -> solicitudDao.observarPorResponsable(usuario.id)
         }.onStart { intentarSincronizar(usuario) }
 
-    // ---------- Panel del administrador (todas exigen perfil administrador) ----------
+    // ---------- Panel del administrador (lo consultan el administrador y el supervisor) ----------
 
     fun filtrar(
         admin: UsuarioEntity,
@@ -321,24 +362,24 @@ class SolicitudRepository(
         responsableId: Long?,
         texto: String?
     ): Flow<List<SolicitudEntity>> {
-        exigirAdmin(admin)
+        exigirPanel(admin)
         return solicitudDao.filtrar(estado, prioridad, clienteId, responsableId, texto)
     }
 
     fun observarAtrasadas(admin: UsuarioEntity, limite: Long): Flow<List<SolicitudEntity>> {
-        exigirAdmin(admin)
+        exigirPanel(admin)
         return solicitudDao.observarAtrasadas(limite)
     }
 
     /** Al abrir el panel se descargan los datos actualizados del servidor. */
     fun conteoPorEstado(admin: UsuarioEntity) = run {
-        exigirAdmin(admin)
+        exigirPanel(admin)
         solicitudDao.conteoPorEstado().onStart { intentarSincronizar(admin) }
     }
 
-    fun conteoPorPrioridad(admin: UsuarioEntity) = run { exigirAdmin(admin); solicitudDao.conteoPorPrioridad() }
-    fun conteoPorResponsable(admin: UsuarioEntity) = run { exigirAdmin(admin); solicitudDao.conteoPorResponsable() }
-    fun observarClientes(admin: UsuarioEntity) = run { exigirAdmin(admin); clienteDao.observarTodos() }
+    fun conteoPorPrioridad(admin: UsuarioEntity) = run { exigirPanel(admin); solicitudDao.conteoPorPrioridad() }
+    fun conteoPorResponsable(admin: UsuarioEntity) = run { exigirPanel(admin); solicitudDao.conteoPorResponsable() }
+    fun observarClientes(admin: UsuarioEntity) = run { exigirPanel(admin); clienteDao.observarTodos() }
     fun observarTecnicos(): Flow<List<UsuarioEntity>> = usuarioDao.observarPorPerfil(Perfil.TECNICO)
 
     /** Detalle de una solicitud; emite null si no existe o el usuario no tiene acceso. */
@@ -360,11 +401,17 @@ class SolicitudRepository(
     // ---------- Reglas internas (la validación definitiva la hace el servidor) ----------
 
     private fun tieneAcceso(s: SolicitudEntity, u: UsuarioEntity): Boolean = when (u.perfil) {
-        Perfil.ADMINISTRADOR -> true
+        Perfil.ADMINISTRADOR, Perfil.SUPERVISOR -> true
         Perfil.CLIENTE -> s.clienteId == u.clienteId
         Perfil.TECNICO -> s.responsableId == u.id
     }
 
     private fun exigirAdmin(u: UsuarioEntity) =
         check(u.perfil == Perfil.ADMINISTRADOR) { "Acción reservada al administrador" }
+
+    /** Las consultas del panel también las puede hacer el supervisor (solo lectura). */
+    private fun exigirPanel(u: UsuarioEntity) =
+        check(u.perfil == Perfil.ADMINISTRADOR || u.perfil == Perfil.SUPERVISOR) {
+            "Acción reservada al administrador o al supervisor"
+        }
 }

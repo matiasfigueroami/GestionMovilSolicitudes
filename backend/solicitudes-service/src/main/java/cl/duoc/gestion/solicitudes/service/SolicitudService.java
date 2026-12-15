@@ -100,7 +100,7 @@ public class SolicitudService {
 
     @Transactional(readOnly = true)
     public EstadisticasResponse estadisticas(Long usuarioId) {
-        exigirAdmin(usuarios.usuarioActual(usuarioId));
+        exigirAdminOSupervisor(usuarios.usuarioActual(usuarioId));
         List<Solicitud> todas = solicitudes.findAll();
         long limite = System.currentTimeMillis() - DIAS_PARA_ATRASO * DIA_MS;
 
@@ -140,6 +140,9 @@ public class SolicitudService {
         UsuarioRemoto u = usuarios.usuarioActual(usuarioId);
         if (u.perfil() == Perfil.TECNICO) {
             throw new AccesoDenegadoException("El técnico no puede editar los datos de la solicitud");
+        }
+        if (u.perfil() == Perfil.SUPERVISOR) {
+            throw new AccesoDenegadoException("El supervisor solo puede consultar");
         }
         Solicitud s = buscar(id);
         verificarAcceso(s, u);
@@ -245,6 +248,9 @@ public class SolicitudService {
     @Transactional
     public SolicitudResponse agregarComentario(Long id, String texto, Long usuarioId) {
         UsuarioRemoto u = usuarios.usuarioActual(usuarioId);
+        if (u.perfil() == Perfil.SUPERVISOR) {
+            throw new AccesoDenegadoException("El supervisor solo puede consultar");
+        }
         Solicitud s = buscar(id);
         verificarAcceso(s, u);
         if (s.getEstado() == EstadoSolicitud.CERRADA || s.getEstado() == EstadoSolicitud.CANCELADA) {
@@ -259,7 +265,7 @@ public class SolicitudService {
 
     private List<Solicitud> visibles(UsuarioRemoto u) {
         return switch (u.perfil()) {
-            case ADMINISTRADOR -> solicitudes.findAllByOrderByFechaActualizacionDesc();
+            case ADMINISTRADOR, SUPERVISOR -> solicitudes.findAllByOrderByFechaActualizacionDesc();
             case TECNICO -> solicitudes.findByResponsableIdOrderByFechaActualizacionDesc(u.id());
             case CLIENTE -> u.clienteId() == null
                     ? List.of()
@@ -269,7 +275,7 @@ public class SolicitudService {
 
     private boolean tieneAcceso(Solicitud s, UsuarioRemoto u) {
         return switch (u.perfil()) {
-            case ADMINISTRADOR -> true;
+            case ADMINISTRADOR, SUPERVISOR -> true;
             case CLIENTE -> Objects.equals(s.getClienteId(), u.clienteId());
             case TECNICO -> Objects.equals(s.getResponsableId(), u.id());
         };
@@ -282,6 +288,12 @@ public class SolicitudService {
     private void exigirAdmin(UsuarioRemoto u) {
         if (u.perfil() != Perfil.ADMINISTRADOR) {
             throw new AccesoDenegadoException("Acción reservada al administrador");
+        }
+    }
+
+    private void exigirAdminOSupervisor(UsuarioRemoto u) {
+        if (u.perfil() != Perfil.ADMINISTRADOR && u.perfil() != Perfil.SUPERVISOR) {
+            throw new AccesoDenegadoException("Acción reservada al administrador o al supervisor");
         }
     }
 
